@@ -39,6 +39,21 @@ main{max-width:1500px;margin:0 auto;padding:20px 24px}
 .stat{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;transition:border-color .15s}
 .stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
 .stat-val{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+.filter-panel{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px}
+.filter-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.filter-row:last-child{margin-bottom:0}
+.filter-label{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--text2);text-transform:uppercase;min-width:90px;padding-top:6px;flex-shrink:0}
+.pill-group{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;padding:4px 14px;border-radius:20px;border:1.5px solid var(--border2);background:var(--bg);color:var(--text);font-size:13px;cursor:pointer;transition:all .15s;user-select:none;white-space:nowrap}
+.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.pill-status-inprogress.active{background:#3b82f6;border-color:#3b82f6}
+.pill-status-todo.active{background:#6b7280;border-color:#6b7280}
+.pill-status-done.active{background:#1D9E75;border-color:#1D9E75}
+.pill-status-blocked.active{background:#ef4444;border-color:#ef4444}
+.pill-priority-high.active{background:#ef4444;border-color:#ef4444}
+.pill-priority-medium.active{background:#f59e0b;border-color:#f59e0b}
+.pill-priority-low.active{background:#1D9E75;border-color:#1D9E75}
 .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .toolbar input[type=text]{flex:1;min-width:200px;height:36px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);padding:0 12px;font-size:13px}
 .toolbar input[type=text]:focus{outline:none;border-color:var(--accent)}
@@ -158,17 +173,51 @@ td textarea{resize:vertical;min-height:54px}
 <main>
   <div class="stats" id="stats"></div>
 
+  <div class="filter-panel">
+    <div class="filter-row">
+      <span class="filter-label">Status</span>
+      <div class="pill-group" id="pillStatus">
+        <span class="pill pill-status-inprogress" onclick="togglePill(this,'fStatus','In Progress')">In Progress</span>
+        <span class="pill pill-status-todo" onclick="togglePill(this,'fStatus','To Do')">To Do</span>
+        <span class="pill pill-status-done" onclick="togglePill(this,'fStatus','Done')">Done</span>
+        <span class="pill pill-status-blocked" onclick="togglePill(this,'fStatus','Blocked')">Blocked</span>
+      </div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Priority</span>
+      <div class="pill-group" id="pillPriority">
+        <span class="pill pill-priority-high" onclick="togglePill(this,'fPriority','High')">High</span>
+        <span class="pill pill-priority-medium" onclick="togglePill(this,'fPriority','Medium')">Medium</span>
+        <span class="pill pill-priority-low" onclick="togglePill(this,'fPriority','Low')">Low</span>
+      </div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Owner</span>
+      <div class="pill-group" id="pillOwner">
+        <span class="pill" onclick="togglePill(this,'fOwner','Matt')">Matt</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Ethan')">Ethan</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Naftali')">Naftali</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Carrie')">Carrie</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Carrie E')">Carrie E</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Carrie Miller')">Carrie Miller</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Adam')">Adam</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Adam/Matt')">Adam/Matt</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Ashley')">Ashley</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Brooke/Matt/Naftali')">Brooke/Matt/Naftali</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Carrie / Matt')">Carrie / Matt</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Ethan / Naftali')">Ethan / Naftali</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Matt / Adam')">Matt / Adam</span>
+        <span class="pill" onclick="togglePill(this,'fOwner','Group')">Group</span>
+      </div>
+    </div>
+  </div>
+  <div style="display:none">
+    <select id="fOwner" onchange="render()"><option value="">All owners</option><option>Adam</option><option>Adam/Matt</option><option>Ashley</option><option>Brooke/Matt/Naftali</option><option>Carrie</option><option>Carrie / Matt</option><option>Carrie E</option><option>Carrie Miller</option><option>Ethan</option><option>Ethan / Naftali</option><option>Group</option><option>Matt</option><option>Matt / Adam</option><option>Naftali</option></select>
+    <select id="fStatus" onchange="render()"><option value="">All statuses</option><option>To Do</option><option>In Progress</option><option>Done</option><option>Blocked</option></select>
+    <select id="fPriority" onchange="render()"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+  </div>
   <div class="toolbar">
     <input type="text" id="search" placeholder="Search tasks, owners, notes…" oninput="render()">
-    <select id="fOwner" onchange="render()"><option value="">All owners</option></select>
-    <select id="fStatus" onchange="render()">
-      <option value="">All statuses</option>
-      <option>To Do</option><option>In Progress</option><option>Done</option><option>Blocked</option>
-    </select>
-    <select id="fPriority" onchange="render()">
-      <option value="">All priorities</option>
-      <option>High</option><option>Medium</option><option>Low</option>
-    </select>
     <button class="btn btn-primary" onclick="addRow()"><i class="ti ti-plus"></i> Add task</button>
     <button class="btn" id="undoBtn" onclick="undo()" disabled title="Undo (Ctrl+Z)"><i class="ti ti-arrow-back-up"></i> Undo</button>
     <button class="btn" id="redoBtn" onclick="redo()" disabled title="Redo (Ctrl+Y)"><i class="ti ti-arrow-forward-up"></i> Redo</button>
@@ -899,6 +948,21 @@ function handleCellKey(e,id,field,ri){
 /* ─── Init ──────────────────────────────────────────────────────── */
 populateOwnerFilter();
 render();
+
+function togglePill(pill, selectId, value) {
+  const group = pill.closest('.pill-group');
+  const pills = group.querySelectorAll('.pill');
+  const sel = document.getElementById(selectId);
+  if (pill.classList.contains('active')) {
+    pill.classList.remove('active');
+    sel.value = '';
+  } else {
+    pills.forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    sel.value = value;
+  }
+  render();
+}
 </script>
 </body>
 </html>
