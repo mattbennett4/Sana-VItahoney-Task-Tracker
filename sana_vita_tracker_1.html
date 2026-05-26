@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sana Vita Task Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f7f7f5;--bg3:#f0efe9;
+  --text:#1a1a1a;--text2:#6b6b6b;--text3:#999;
+  --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+  --accent:#185FA5;--accent-light:#e6f1fb;
+  --green:#1D9E75;--radius:8px;--radius-lg:12px;
+  --sel-bg:#e3f0ff;--sel-border:#185FA5;
+  --drag-bg:#fffde7;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1e1e1c;--bg2:#26261f;--bg3:#2e2e26;
+    --text:#f0efe9;--text2:#a0a09a;--text3:#666;
+    --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+    --sel-bg:#0d2d4a;--drag-bg:#2a2800;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;font-size:14px}
+header{background:var(--bg);border-bottom:0.5px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:#1D9E75;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;letter-spacing:-0.5px}
+.logo-text{font-weight:600;font-size:16px}
+.logo-sub{font-size:12px;color:var(--text2);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:14px}
+.last-saved{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:5px}
+.kbd-hint{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+kbd{background:var(--bg2);border:0.5px solid var(--border2);border-radius:3px;padding:1px 5px;font-size:10px;font-family:inherit}
+main{max-width:1500px;margin:0 auto;padding:20px 24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;transition:border-color .15s}
+.stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.stat-val{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.toolbar input[type=text]{flex:1;min-width:200px;height:36px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);padding:0 12px;font-size:13px}
+.toolbar input[type=text]:focus{outline:none;border-color:var(--accent)}
+.toolbar select{height:36px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);padding:0 10px;font-size:13px;cursor:pointer}
+.toolbar select:focus{outline:none;border-color:var(--accent)}
+.btn{height:36px;padding:0 14px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .12s}
+.btn:hover{background:var(--bg2)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn-primary{background:#1D9E75;border-color:#1D9E75;color:#fff}
+.btn-primary:hover{background:#18896a}
+.btn-danger{background:#e24b4a;border-color:#e24b4a;color:#fff}
+.btn-danger:hover{background:#c93f3e}
+.bulk-bar{display:none;align-items:center;gap:8px;padding:8px 14px;background:#fff8e1;border:0.5px solid #f0c040;border-radius:var(--radius);margin-bottom:10px;font-size:13px;font-weight:500}
+.bulk-bar.show{display:flex}
+.bulk-bar .bulk-count{color:#7a5c00;flex:1}
+.tbl-wrap{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow-x:auto;position:relative}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+col.col-drag{width:28px}
+col.col-chk{width:36px}
+col.col-num{width:44px}
+col.col-owner{width:130px}
+col.col-task{width:210px}
+col.col-due{width:96px}
+col.col-status{width:120px}
+col.col-priority{width:96px}
+col.col-notes{width:190px}
+col.col-fu{width:150px}
+thead th{background:var(--bg2);padding:9px 12px;text-align:left;font-weight:500;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;border-bottom:0.5px solid var(--border);white-space:nowrap;position:sticky;top:57px;z-index:10;user-select:none}
+thead th.sortable{cursor:pointer}
+thead th.sortable:hover{background:var(--bg3);color:var(--text)}
+thead th .sort-icon{display:inline-block;margin-left:4px;opacity:.4;font-size:10px;vertical-align:middle}
+thead th.sort-asc .sort-icon,thead th.sort-desc .sort-icon{opacity:1;color:var(--accent)}
+.th-drag{width:28px;padding:0!important;cursor:default}
+.th-chk{width:36px;text-align:center!important}
+tbody tr{border-bottom:0.5px solid var(--border);transition:background .1s;cursor:default}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg2)}
+tbody tr.selected{background:var(--sel-bg)!important}
+tbody tr.selected:hover{background:var(--sel-bg)!important}
+tbody tr.drag-over{background:var(--drag-bg)!important;outline:2px solid var(--green);outline-offset:-2px}
+tbody tr.dragging{opacity:.4}
+tbody tr.focus-row td{outline:none}
+tbody tr.focus-row td.focused{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-light)}
+td{padding:8px 12px;vertical-align:top;color:var(--text);outline:none}
+td.editable:hover{cursor:pointer}
+td.editable:hover:not(.editing){background:color-mix(in srgb,var(--green) 8%,transparent)}
+td.editing{padding:2px!important;background:var(--accent-light)!important;box-shadow:inset 0 0 0 2px var(--accent)}
+td input,td select,td textarea{width:100%;background:var(--bg);border:none;border-radius:0;padding:6px 10px;font-size:13px;font-family:inherit;color:var(--text);outline:none;display:block}
+td textarea{resize:vertical;min-height:54px}
+.td-drag{width:28px;text-align:center;padding:0!important;color:var(--text3);cursor:grab;font-size:14px;vertical-align:middle}
+.td-drag:active{cursor:grabbing}
+.td-drag:hover{color:var(--text2)}
+.td-chk{width:36px;text-align:center;vertical-align:middle}
+.td-chk input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--accent)}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.s-todo{background:#EAF3DE;color:#3B6D11}
+.s-inprogress{background:#E6F1FB;color:#185FA5}
+.s-done{background:#F1EFE8;color:#5F5E5A}
+.s-blocked{background:#FCEBEB;color:#A32D2D}
+.p-high{background:#FAECE7;color:#993C1D}
+.p-medium{background:#FAEEDA;color:#854F0B}
+.p-low{background:#EAF3DE;color:#3B6D11}
+@media(prefers-color-scheme:dark){
+  .s-todo{background:#173404;color:#C0DD97}
+  .s-inprogress{background:#042C53;color:#85B7EB}
+  .s-done{background:#2C2C2A;color:#B4B2A9}
+  .s-blocked{background:#501313;color:#F09595}
+  .p-high{background:#4A1B0C;color:#F0997B}
+  .p-medium{background:#412402;color:#EF9F27}
+  .p-low{background:#173404;color:#97C459}
+}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:0 3px;line-height:1;transition:color .1s}
+.del-btn:hover{color:#E24B4A}
+.follow-btn{background:none;border:0.5px solid var(--border2);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--text2);display:inline-flex;align-items:center;gap:4px;transition:background .1s}
+.follow-btn:hover{background:var(--bg2)}
+.fu-panel{margin-top:7px;background:var(--bg2);border-radius:6px;padding:9px;border:0.5px solid var(--border)}
+.fu-item{display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-bottom:0.5px solid var(--border);font-size:12px}
+.fu-item:last-of-type{border-bottom:none}
+.fu-text{flex:1;color:var(--text);line-height:1.4}
+.fu-date{color:var(--text3);font-size:11px;white-space:nowrap;padding-top:1px}
+.add-fu{display:flex;gap:6px;margin-top:7px}
+.add-fu input{flex:1;height:28px;font-size:12px;border:0.5px solid var(--border2);border-radius:4px;background:var(--bg);color:var(--text);padding:0 8px}
+.add-fu input:focus{outline:none;border-color:var(--accent)}
+.add-fu button{height:28px;padding:0 10px;font-size:12px;background:#1D9E75;border:none;border-radius:4px;color:#fff;cursor:pointer}
+.empty{text-align:center;padding:40px;color:var(--text2)}
+.saved-toast{position:fixed;bottom:20px;right:20px;background:#1D9E75;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:100}
+.saved-toast.show{opacity:1;transform:translateY(0)}
+.due-overdue{color:#c0392b!important;font-weight:600}
+.due-soon{color:#e67e22!important;font-weight:500}
+.row-done td:not(.td-drag):not(.td-chk) .cell-text{opacity:.5;text-decoration:line-through}
+/* Context menu */
+.ctx-menu{position:fixed;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,.15);padding:4px;z-index:200;min-width:180px;display:none}
+.ctx-menu.open{display:block}
+.ctx-item{padding:7px 12px;border-radius:4px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.ctx-item:hover{background:var(--bg2)}
+.ctx-item.danger{color:#e24b4a}
+.ctx-item.danger:hover{background:#fff0f0}
+.ctx-sep{height:0.5px;background:var(--border);margin:4px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">SV</div>
+    <div>
+      <div class="logo-text">Sana Vita</div>
+      <div class="logo-sub">Task Tracker</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="kbd-hint"><kbd>Tab</kbd> next cell &nbsp; <kbd>Enter</kbd> confirm &nbsp; <kbd>↑↓</kbd> navigate &nbsp; <kbd>Del</kbd> clear &nbsp; <kbd>Ctrl+Z</kbd> undo</div>
+    <div class="last-saved"><i class="ti ti-device-floppy"></i><span id="save-status">Auto-saves to browser</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search tasks, owners, notes…" oninput="render()">
+    <select id="fOwner" onchange="render()"><option value="">All owners</option></select>
+    <select id="fStatus" onchange="render()">
+      <option value="">All statuses</option>
+      <option>To Do</option><option>In Progress</option><option>Done</option><option>Blocked</option>
+    </select>
+    <select id="fPriority" onchange="render()">
+      <option value="">All priorities</option>
+      <option>High</option><option>Medium</option><option>Low</option>
+    </select>
+    <button class="btn btn-primary" onclick="addRow()"><i class="ti ti-plus"></i> Add task</button>
+    <button class="btn" id="undoBtn" onclick="undo()" disabled title="Undo (Ctrl+Z)"><i class="ti ti-arrow-back-up"></i> Undo</button>
+    <button class="btn" id="redoBtn" onclick="redo()" disabled title="Redo (Ctrl+Y)"><i class="ti ti-arrow-forward-up"></i> Redo</button>
+    <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+  </div>
+
+  <div class="bulk-bar" id="bulkBar">
+    <span class="bulk-count" id="bulkCount"></span>
+    <select id="bulkStatus" onchange="bulkSetStatus(this.value)">
+      <option value="">Set status…</option>
+      <option>To Do</option><option>In Progress</option><option>Done</option><option>Blocked</option>
+    </select>
+    <select id="bulkPriority" onchange="bulkSetPriority(this.value)">
+      <option value="">Set priority…</option>
+      <option>High</option><option>Medium</option><option>Low</option>
+    </select>
+    <button class="btn btn-danger" onclick="bulkDelete()"><i class="ti ti-trash"></i> Delete selected</button>
+    <button class="btn" onclick="clearSelection()"><i class="ti ti-x"></i> Clear</button>
+  </div>
+
+  <div class="tbl-wrap" id="tblWrap">
+    <table id="mainTable">
+      <colgroup>
+        <col class="col-drag"><col class="col-chk"><col class="col-num">
+        <col class="col-owner"><col class="col-task"><col class="col-due">
+        <col class="col-status"><col class="col-priority"><col class="col-notes"><col class="col-fu">
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="th-drag"></th>
+          <th class="th-chk"><input type="checkbox" id="chkAll" onchange="toggleAll(this.checked)" title="Select all"></th>
+          <th class="col-num">#</th>
+          <th class="sortable" data-field="owner">Owner <span class="sort-icon">⇅</span></th>
+          <th class="sortable" data-field="task">Task <span class="sort-icon">⇅</span></th>
+          <th class="sortable" data-field="due">Due date <span class="sort-icon">⇅</span></th>
+          <th class="sortable" data-field="status">Status <span class="sort-icon">⇅</span></th>
+          <th class="sortable" data-field="priority">Priority <span class="sort-icon">⇅</span></th>
+          <th class="sortable" data-field="notes">Notes <span class="sort-icon">⇅</span></th>
+          <th>Follow-ups</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="saved-toast" id="toast">Saved ✓</div>
+
+<!-- Context menu -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" onclick="ctxInsertAbove()"><i class="ti ti-row-insert-top"></i> Insert row above</div>
+  <div class="ctx-item" onclick="ctxInsertBelow()"><i class="ti ti-row-insert-bottom"></i> Insert row below</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxDuplicate()"><i class="ti ti-copy"></i> Duplicate row</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" onclick="ctxDelete()"><i class="ti ti-trash"></i> Delete row</div>
+</div>
+
+<script>
+/* ─── Data ─────────────────────────────────────────────────────── */
+const STATUSES=['To Do','In Progress','Done','Blocked'];
+const PRIORITIES=['High','Medium','Low'];
+const FIELDS=['owner','task','due','status','priority','notes']; // navigable columns (0-indexed within editable cols)
+// column index in full table: 0=drag,1=chk,2=#,3=owner,4=task,5=due,6=status,7=priority,8=notes,9=fu
+const FIELD_COL={owner:3,task:4,due:5,status:6,priority:7,notes:8};
+const COL_FIELD={3:'owner',4:'task',5:'due',6:'status',7:'priority',8:'notes'};
+
+const DEFAULT_TASKS=[
+  {id:1,owner:'Matt',task:'Priority & Price List sent to Naftali',due:'2026-05-15',status:'To Do',priority:'High',notes:'Waiting for Carrie to send example. UPC currently on package is random, Naftali/Ethan will work GS1/UCC to update.',followups:[]},
+  {id:2,owner:'Matt',task:'Send sales assignment/org chart to Naftali',due:'2026-05-15',status:'In Progress',priority:'High',notes:'Carrie to send to Adam to make sure fully updated. Shipping sample by 5/21.',followups:[]},
+  {id:3,owner:'Ethan',task:'Social media kick off',due:'2026-05-15',status:'To Do',priority:'High',notes:'',followups:[]},
+  {id:4,owner:'Carrie E',task:'Amazon',due:'',status:'To Do',priority:'High',notes:'List of items needed to get on Amazon (next 30-60 days), build P&L and timeline. Meeting 5/20 with Carrie.',followups:[]},
+  {id:5,owner:'Naftali',task:'Capacity forecast by quarter (July–Sept) w/ lead times',due:'2026-05-15',status:'To Do',priority:'High',notes:'Awaiting timing of plant.',followups:[]},
+  {id:6,owner:'Matt',task:'Send onboarding checklist to Naftali',due:'2026-05-18',status:'To Do',priority:'High',notes:'Price list — 15 month expiration.',followups:[]},
+  {id:7,owner:'Ethan / Naftali',task:'Master Sales Presentation',due:'2026-05-19',status:'To Do',priority:'High',notes:'Present 6/1.',followups:[]},
+  {id:8,owner:'Naftali',task:'Ship samples to Velocity Team; Matt send sales list',due:'2026-05-20',status:'To Do',priority:'High',notes:'Ship by date.',followups:[]},
+  {id:9,owner:'Naftali',task:'Send Matt COGS',due:'2026-05-20',status:'To Do',priority:'High',notes:'Naftali to send to Matt, Matt to Carrie for Amazon.',followups:[]},
+  {id:10,owner:'Brooke/Matt/Naftali',task:'Review onboarding checklist meeting',due:'2026-05-21',status:'To Do',priority:'Medium',notes:'Matt to organize meeting. Meeting set 5/27.',followups:[]},
+  {id:11,owner:'Adam',task:'Ship 2 gallons Peach Cider Vinegar to Naftali',due:'2026-05-22',status:'To Do',priority:'Medium',notes:'Used for testing new item. Carrie to find address for Naftali.',followups:[]},
+  {id:12,owner:'Naftali',task:'Give address to send Peach Cider',due:'',status:'To Do',priority:'Medium',notes:'',followups:[]},
+  {id:13,owner:'Ethan',task:'Future artwork for deck PDPs',due:'2026-05-29',status:'To Do',priority:'Medium',notes:'',followups:[]},
+  {id:14,owner:'Carrie Miller',task:'Team meeting — Naftali, Yitz, Ethan, Yahuda',due:'2026-06-01',status:'To Do',priority:'Medium',notes:'Carrie will speak with Adam 5/14 on timing.',followups:[]},
+  {id:15,owner:'Carrie',task:'3 sample sets to hotel for Kehe show',due:'2026-06-07',status:'To Do',priority:'High',notes:'Meet JOH and OSMG group. Carrie handling.',followups:[]},
+  {id:16,owner:'Matt / Adam',task:'Broker presentation/Meeting at Kehe Show',due:'2026-06-08',status:'To Do',priority:'Medium',notes:'',followups:[]},
+  {id:17,owner:'Carrie Miller',task:'Category Review Schedule — add to Velocity Tracker',due:'2026-06-12',status:'To Do',priority:'Medium',notes:'',followups:[]},
+  {id:18,owner:'Carrie / Matt',task:'Retailer roadmap — reviews 30/60/90',due:'2026-06-12',status:'To Do',priority:'High',notes:'Budget: COGS 30% of sales; include trade & slotting.',followups:[]},
+  {id:19,owner:'Group',task:'Finalize items to sell',due:'2026-06-12',status:'To Do',priority:'High',notes:'Next work session. 5 items new formulas.',followups:[]},
+  {id:20,owner:'Adam/Matt',task:'Model P&L — 7ct, 14ct, 28ct for Retail / Costco',due:'2026-06-12',status:'To Do',priority:'High',notes:'Retail 7ct / $8.49.',followups:[]},
+  {id:21,owner:'Naftali',task:'Protein analysis',due:'2026-06-12',status:'To Do',priority:'Medium',notes:'3g vs 5g creatine daily.',followups:[]},
+  {id:22,owner:'Ethan / Naftali',task:'Counter PDQ / Single unit P&L — need COGS',due:'2026-07-01',status:'To Do',priority:'Medium',notes:'Need image with product. Adam sent email to Ethan 5/14.',followups:[]},
+  {id:23,owner:'Naftali',task:'Research Certified Organic for Plant/Ingredients',due:'2026-07-01',status:'To Do',priority:'Medium',notes:'New GMP certified over summer.',followups:[]},
+  {id:24,owner:'Ashley',task:'Target Review — Supplements (Online/Natural + Costco)',due:'2026-07-01',status:'To Do',priority:'Medium',notes:'sanavitahoney.com; Costco.com (Michael Yi).',followups:[]},
+  {id:25,owner:'Carrie E',task:'GNC / Vitamin Shoppe outreach',due:'2026-07-01',status:'To Do',priority:'Medium',notes:'Amazon / Vitamin Shoppe target first.',followups:[]},
+  {id:26,owner:'Naftali',task:'Coffee Spoons R&D launch timeline',due:'2026-07-01',status:'To Do',priority:'High',notes:'Protein, Mushroom, Collagen, Creatine — Café Bustelo.',followups:[]},
+  {id:27,owner:'Naftali',task:'GLP1 caps — 2 SKUs for GLP1 users (nausea/digestion)',due:'2026-07-01',status:'To Do',priority:'High',notes:'GLP Defense?',followups:[]},
+];
+
+/* ─── State ─────────────────────────────────────────────────────── */
+function loadTasks(){try{const s=localStorage.getItem('sv_tasks');if(s)return JSON.parse(s);}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_TASKS));}
+
+let tasks=loadTasks();
+let nextId=Math.max(...tasks.map(t=>t.id),27)+1;
+let openFollowup=null;
+let editingCell=null; // {taskId, field}
+let focusCell=null;   // {rowIdx (in filtered), colIdx}
+let selectedIds=new Set();
+let sortField=null,sortDir=1;
+let saveTimer=null;
+let ctxTargetId=null;
+
+// Undo/redo stacks
+let undoStack=[];
+let redoStack=[];
+const MAX_UNDO=50;
+
+// Drag state
+let dragSrcId=null;
+
+/* ─── Undo/Redo ─────────────────────────────────────────────────── */
+function snapshot(){return JSON.stringify(tasks);}
+function pushUndo(){
+  undoStack.push(snapshot());
+  if(undoStack.length>MAX_UNDO)undoStack.shift();
+  redoStack=[];
+  updateUndoButtons();
+}
+function undo(){
+  if(!undoStack.length)return;
+  redoStack.push(snapshot());
+  tasks=JSON.parse(undoStack.pop());
+  nextId=Math.max(...tasks.map(t=>t.id),0)+1;
+  selectedIds=new Set();
+  populateOwnerFilter();
+  save(true);
+  render();
+  updateUndoButtons();
+}
+function redo(){
+  if(!redoStack.length)return;
+  undoStack.push(snapshot());
+  tasks=JSON.parse(redoStack.pop());
+  nextId=Math.max(...tasks.map(t=>t.id),0)+1;
+  selectedIds=new Set();
+  populateOwnerFilter();
+  save(true);
+  render();
+  updateUndoButtons();
+}
+function updateUndoButtons(){
+  document.getElementById('undoBtn').disabled=!undoStack.length;
+  document.getElementById('redoBtn').disabled=!redoStack.length;
+}
+
+/* ─── Persistence ───────────────────────────────────────────────── */
+function save(silent){
+  localStorage.setItem('sv_tasks',JSON.stringify(tasks));
+  if(!silent){
+    const el=document.getElementById('toast');
+    el.classList.add('show');
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>el.classList.remove('show'),1800);
+    const now=new Date();
+    document.getElementById('save-status').textContent='Saved '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  }
+}
+
+/* ─── Helpers ───────────────────────────────────────────────────── */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function statusBadge(s){const m={'To Do':'s-todo','In Progress':'s-inprogress','Done':'s-done','Blocked':'s-blocked'};return `<span class="badge ${m[s]||'s-todo'}">${s}</span>`;}
+function priorityBadge(p){const m={'High':'p-high','Medium':'p-medium','Low':'p-low'};return `<span class="badge ${m[p]||'p-medium'}">${p}</span>`;}
+
+function dueCls(due,status){
+  if(!due||status==='Done')return '';
+  const today=new Date();today.setHours(0,0,0,0);
+  const d=new Date(due+'T00:00:00');
+  const diff=(d-today)/86400000;
+  if(diff<0)return 'due-overdue';
+  if(diff<=3)return 'due-soon';
+  return '';
+}
+function fmtDue(due){
+  if(!due)return '—';
+  return new Date(due+'T00:00:00').toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'2-digit'});
+}
+
+/* ─── Filters & Sort ────────────────────────────────────────────── */
+function getFiltered(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const fO=document.getElementById('fOwner').value;
+  const fS=document.getElementById('fStatus').value;
+  const fP=document.getElementById('fPriority').value;
+  let rows=tasks.filter(t=>{
+    if(fO&&t.owner!==fO)return false;
+    if(fS&&t.status!==fS)return false;
+    if(fP&&t.priority!==fP)return false;
+    if(q&&![t.owner,t.task,t.notes].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(sortField){
+    const prioOrder={High:0,Medium:1,Low:2};
+    const statusOrder={'To Do':0,'In Progress':1,'Blocked':2,'Done':3};
+    rows=[...rows].sort((a,b)=>{
+      let av=a[sortField]||'',bv=b[sortField]||'';
+      if(sortField==='priority'){av=prioOrder[av]??1;bv=prioOrder[bv]??1;}
+      else if(sortField==='status'){av=statusOrder[av]??0;bv=statusOrder[bv]??0;}
+      if(av<bv)return -sortDir;
+      if(av>bv)return sortDir;
+      return 0;
+    });
+  }
+  return rows;
+}
+
+function populateOwnerFilter(){
+  const sel=document.getElementById('fOwner');
+  const cur=sel.value;
+  const owners=[...new Set(tasks.map(t=>t.owner).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">All owners</option>'+owners.map(o=>`<option${o===cur?' selected':''}>${o}</option>`).join('');
+}
+
+/* ─── Stats ─────────────────────────────────────────────────────── */
+function updateStats(){
+  const all=tasks;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Total tasks</div><div class="stat-val">${all.length}</div></div>
+    <div class="stat"><div class="stat-label">To do</div><div class="stat-val">${all.filter(t=>t.status==='To Do').length}</div></div>
+    <div class="stat"><div class="stat-label">In progress</div><div class="stat-val">${all.filter(t=>t.status==='In Progress').length}</div></div>
+    <div class="stat"><div class="stat-label">Done</div><div class="stat-val">${all.filter(t=>t.status==='Done').length}</div></div>
+    <div class="stat"><div class="stat-label">High priority open</div><div class="stat-val">${all.filter(t=>t.priority==='High'&&t.status!=='Done').length}</div></div>
+  `;
+}
+
+/* ─── Edit ──────────────────────────────────────────────────────── */
+function startEdit(e,id,field,type){
+  if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target.tagName))return;
+  if(editingCell&&editingCell.taskId===id&&editingCell.field===field)return;
+  commitEdit();
+  editingCell={taskId:id,field,type};
+  render();
+  // focus the input after render
+  setTimeout(()=>{
+    const el=document.querySelector('td.editing input,td.editing select,td.editing textarea');
+    if(el){el.focus();if(el.select)el.select();}
+  },20);
+}
+
+function commitEdit(){
+  if(!editingCell)return;
+  const el=document.querySelector('td.editing input,td.editing select,td.editing textarea');
+  if(el)saveEdit(editingCell.taskId,editingCell.field,el.value);
+  else editingCell=null;
+}
+
+function saveEdit(id,field,val){
+  const t=tasks.find(x=>x.id===id);
+  if(t&&t[field]!==val){
+    pushUndo();
+    t[field]=val;
+    populateOwnerFilter();
+    save();
+  }
+  editingCell=null;
+  render();
+}
+
+function cancelEdit(){editingCell=null;render();}
+
+/* ─── Keyboard navigation ───────────────────────────────────────── */
+function getCellCoords(taskId,field){
+  const rows=getFiltered();
+  const ri=rows.findIndex(t=>t.id===taskId);
+  const ci=FIELDS.indexOf(field);
+  return{ri,ci};
+}
+
+function moveFocus(ri,ci){
+  const rows=getFiltered();
+  if(ri<0)ri=0;
+  if(ri>=rows.length)ri=rows.length-1;
+  if(ci<0)ci=0;
+  if(ci>=FIELDS.length)ci=FIELDS.length-1;
+  focusCell={rowIdx:ri,colIdx:ci};
+  render();
+  setTimeout(()=>{
+    const tbody=document.getElementById('tbody');
+    const tr=tbody.rows[ri];
+    if(!tr)return;
+    // colIdx in full table = ci+3 (skip drag,chk,#)
+    const td=tr.cells[ci+3];
+    if(td)td.focus();
+  },20);
+}
+
+document.addEventListener('keydown',e=>{
+  // Global shortcuts
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.shiftKey){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.key==='z'&&e.shiftKey))){e.preventDefault();redo();return;}
+
+  // If editing a cell
+  if(editingCell){
+    if(e.key==='Escape'){e.preventDefault();cancelEdit();return;}
+    if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){
+      e.preventDefault();
+      const{ri,ci}=getCellCoords(editingCell.taskId,editingCell.field);
+      commitEdit();
+      setTimeout(()=>moveFocus(ri+1,ci),30);
+      return;
+    }
+    if(e.key==='Tab'){
+      e.preventDefault();
+      const{ri,ci}=getCellCoords(editingCell.taskId,editingCell.field);
+      commitEdit();
+      const nci=e.shiftKey?ci-1:ci+1;
+      const rows=getFiltered();
+      if(nci<0&&ri>0)setTimeout(()=>moveFocus(ri-1,FIELDS.length-1),30);
+      else if(nci>=FIELDS.length&&ri<rows.length-1)setTimeout(()=>moveFocus(ri+1,0),30);
+      else setTimeout(()=>moveFocus(ri,Math.max(0,Math.min(FIELDS.length-1,nci))),30);
+      return;
+    }
+    return;
+  }
+
+  // Navigation mode
+  if(!focusCell)return;
+  const{rowIdx:ri,colIdx:ci}=focusCell;
+  const rows=getFiltered();
+
+  if(e.key==='ArrowDown'){e.preventDefault();moveFocus(ri+1,ci);return;}
+  if(e.key==='ArrowUp'){e.preventDefault();moveFocus(ri-1,ci);return;}
+  if(e.key==='ArrowRight'){e.preventDefault();moveFocus(ri,ci+1);return;}
+  if(e.key==='ArrowLeft'){e.preventDefault();moveFocus(ri,ci-1);return;}
+  if(e.key==='Tab'){e.preventDefault();
+    if(e.shiftKey){if(ci>0)moveFocus(ri,ci-1);else moveFocus(ri-1,FIELDS.length-1);}
+    else{if(ci<FIELDS.length-1)moveFocus(ri,ci+1);else moveFocus(ri+1,0);}
+    return;
+  }
+  if(e.key==='Enter'||e.key==='F2'){
+    e.preventDefault();
+    if(ri>=0&&ri<rows.length){
+      const t=rows[ri];
+      const field=FIELDS[ci];
+      const type=field==='task'||field==='notes'?'textarea':field==='status'?'select-status':field==='priority'?'select-priority':field==='due'?'date':'text';
+      editingCell={taskId:t.id,field,type};
+      render();
+      setTimeout(()=>{const el=document.querySelector('td.editing input,td.editing select,td.editing textarea');if(el){el.focus();if(el.select)el.select();}},20);
+    }
+    return;
+  }
+  if(e.key==='Delete'||e.key==='Backspace'){
+    e.preventDefault();
+    if(ri>=0&&ri<rows.length){
+      const t=rows[ri];
+      const field=FIELDS[ci];
+      if(field!=='status'&&field!=='priority'){
+        pushUndo();
+        t[field]='';
+        if(field==='status')t[field]='To Do';
+        save();render();
+      }
+    }
+    return;
+  }
+  // Start typing to edit
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey){
+    if(ri>=0&&ri<rows.length){
+      const t=rows[ri];
+      const field=FIELDS[ci];
+      const type=field==='task'||field==='notes'?'textarea':field==='status'?'select-status':field==='priority'?'select-priority':field==='due'?'date':'text';
+      editingCell={taskId:t.id,field,type,startChar:e.key};
+      render();
+      setTimeout(()=>{
+        const el=document.querySelector('td.editing input,td.editing select,td.editing textarea');
+        if(el&&el.tagName!=='SELECT'){el.value=e.key;el.focus();}
+        else if(el)el.focus();
+      },20);
+    }
+  }
+});
+
+/* ─── Row operations ────────────────────────────────────────────── */
+function addRow(){
+  pushUndo();
+  const newTask={id:nextId++,owner:'',task:'New task',due:'',status:'To Do',priority:'Medium',notes:'',followups:[]};
+  tasks.unshift(newTask);
+  openFollowup=null;
+  populateOwnerFilter();
+  save();
+  render();
+  // focus the task cell of new row
+  setTimeout(()=>moveFocus(0,1),40);
+}
+
+function deleteRow(id){
+  if(!confirm('Delete this task?'))return;
+  pushUndo();
+  tasks=tasks.filter(t=>t.id!==id);
+  selectedIds.delete(id);
+  if(openFollowup===id)openFollowup=null;
+  populateOwnerFilter();
+  save();
+  render();
+}
+
+function duplicateRow(id){
+  const src=tasks.find(t=>t.id===id);
+  if(!src)return;
+  pushUndo();
+  const idx=tasks.indexOf(src);
+  const copy=JSON.parse(JSON.stringify(src));
+  copy.id=nextId++;
+  copy.followups=[];
+  tasks.splice(idx+1,0,copy);
+  populateOwnerFilter();
+  save();
+  render();
+}
+
+function insertRow(id,above){
+  const idx=tasks.findIndex(t=>t.id===id);
+  if(idx<0)return;
+  pushUndo();
+  const newTask={id:nextId++,owner:'',task:'New task',due:'',status:'To Do',priority:'Medium',notes:'',followups:[]};
+  tasks.splice(above?idx:idx+1,0,newTask);
+  populateOwnerFilter();
+  save();
+  render();
+}
+
+/* ─── Follow-ups ────────────────────────────────────────────────── */
+function toggleFollowup(id){openFollowup=openFollowup===id?null:id;render();}
+function addFollowup(id){
+  const inp=document.getElementById('fu-input-'+id);
+  if(!inp||!inp.value.trim())return;
+  const t=tasks.find(x=>x.id===id);
+  if(t){
+    pushUndo();
+    t.followups.push({id:Date.now(),text:inp.value.trim(),date:new Date().toLocaleDateString('en-US',{month:'numeric',day:'numeric'})});
+    save();
+  }
+  render();
+  setTimeout(()=>{const el=document.getElementById('fu-input-'+id);if(el)el.focus();},40);
+}
+function deleteFollowup(taskId,fuId){
+  const t=tasks.find(x=>x.id===taskId);
+  if(t){pushUndo();t.followups=t.followups.filter(f=>f.id!==fuId);save();}
+  render();
+}
+
+/* ─── Selection ─────────────────────────────────────────────────── */
+function toggleSelect(id,e){
+  if(e.shiftKey&&selectedIds.size>0){
+    // Range select
+    const rows=getFiltered();
+    const ids=[...selectedIds];
+    const lastId=ids[ids.length-1];
+    const a=rows.findIndex(t=>t.id===lastId);
+    const b=rows.findIndex(t=>t.id===id);
+    if(a>=0&&b>=0){
+      const [s,en]=[Math.min(a,b),Math.max(a,b)];
+      rows.slice(s,en+1).forEach(t=>selectedIds.add(t.id));
+    }
+  } else {
+    if(selectedIds.has(id))selectedIds.delete(id);
+    else selectedIds.add(id);
+  }
+  updateBulkBar();
+  render();
+}
+function toggleAll(checked){
+  const rows=getFiltered();
+  if(checked)rows.forEach(t=>selectedIds.add(t.id));
+  else selectedIds.clear();
+  updateBulkBar();
+  render();
+}
+function clearSelection(){selectedIds.clear();updateBulkBar();render();}
+function updateBulkBar(){
+  const bar=document.getElementById('bulkBar');
+  const n=selectedIds.size;
+  if(n>0){
+    bar.classList.add('show');
+    document.getElementById('bulkCount').textContent=n+' row'+(n>1?'s':'')+' selected';
+    document.getElementById('bulkStatus').value='';
+    document.getElementById('bulkPriority').value='';
+  } else {
+    bar.classList.remove('show');
+  }
+  const chkAll=document.getElementById('chkAll');
+  const rows=getFiltered();
+  chkAll.checked=rows.length>0&&rows.every(t=>selectedIds.has(t.id));
+  chkAll.indeterminate=n>0&&!chkAll.checked;
+}
+function bulkSetStatus(v){
+  if(!v)return;
+  pushUndo();
+  tasks.forEach(t=>{if(selectedIds.has(t.id))t.status=v;});
+  save();render();
+}
+function bulkSetPriority(v){
+  if(!v)return;
+  pushUndo();
+  tasks.forEach(t=>{if(selectedIds.has(t.id))t.priority=v;});
+  save();render();
+}
+function bulkDelete(){
+  if(!selectedIds.size)return;
+  if(!confirm(`Delete ${selectedIds.size} task(s)?`))return;
+  pushUndo();
+  tasks=tasks.filter(t=>!selectedIds.has(t.id));
+  selectedIds.clear();
+  populateOwnerFilter();
+  save();render();
+}
+
+/* ─── Sort ──────────────────────────────────────────────────────── */
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th.sortable');
+  if(th){
+    const f=th.dataset.field;
+    if(sortField===f)sortDir*=-1;
+    else{sortField=f;sortDir=1;}
+    render();
+  }
+});
+
+/* ─── Context menu ──────────────────────────────────────────────── */
+document.addEventListener('contextmenu',e=>{
+  const tr=e.target.closest('tbody tr');
+  if(!tr)return;
+  e.preventDefault();
+  ctxTargetId=parseInt(tr.dataset.id);
+  const menu=document.getElementById('ctxMenu');
+  menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
+  menu.style.top=Math.min(e.clientY,window.innerHeight-160)+'px';
+  menu.classList.add('open');
+});
+document.addEventListener('click',()=>document.getElementById('ctxMenu').classList.remove('open'));
+function ctxInsertAbove(){insertRow(ctxTargetId,true);}
+function ctxInsertBelow(){insertRow(ctxTargetId,false);}
+function ctxDuplicate(){duplicateRow(ctxTargetId);}
+function ctxDelete(){deleteRow(ctxTargetId);}
+
+/* ─── Drag to reorder ───────────────────────────────────────────── */
+function onDragStart(e,id){
+  dragSrcId=id;
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',id);
+  setTimeout(()=>{
+    const tr=document.querySelector(`tr[data-id="${id}"]`);
+    if(tr)tr.classList.add('dragging');
+  },0);
+}
+function onDragOver(e,id){
+  e.preventDefault();
+  document.querySelectorAll('tbody tr').forEach(r=>r.classList.remove('drag-over'));
+  const tr=document.querySelector(`tr[data-id="${id}"]`);
+  if(tr)tr.classList.add('drag-over');
+}
+function onDragEnd(){
+  document.querySelectorAll('tbody tr').forEach(r=>{r.classList.remove('dragging');r.classList.remove('drag-over');});
+  dragSrcId=null;
+}
+function onDrop(e,targetId){
+  e.preventDefault();
+  if(dragSrcId===null||dragSrcId===targetId)return;
+  pushUndo();
+  const si=tasks.findIndex(t=>t.id===dragSrcId);
+  const ti=tasks.findIndex(t=>t.id===targetId);
+  if(si<0||ti<0)return;
+  const [row]=tasks.splice(si,1);
+  tasks.splice(ti,0,row);
+  save();render();
+}
+
+/* ─── Export ────────────────────────────────────────────────────── */
+function exportCSV(){
+  const headers=['#','Owner','Task','Due Date','Status','Priority','Notes','Follow-ups'];
+  const rows=tasks.map(t=>[t.id,t.owner,t.task,t.due,t.status,t.priority,t.notes,t.followups.map(f=>f.date+': '+f.text).join(' | ')].map(v=>'"'+(String(v||'')).replace(/"/g,'""')+'"').join(','));
+  const csv=[headers.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='sana_vita_tasks_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+/* ─── Render ────────────────────────────────────────────────────── */
+function render(){
+  updateStats();
+  updateBulkBar();
+
+  // Update sort header indicators
+  document.querySelectorAll('thead th.sortable').forEach(th=>{
+    th.classList.remove('sort-asc','sort-desc');
+    if(th.dataset.field===sortField)th.classList.add(sortDir===1?'sort-asc':'sort-desc');
+    const ic=th.querySelector('.sort-icon');
+    if(ic)ic.textContent=th.dataset.field===sortField?(sortDir===1?'↑':'↓'):'⇅';
+  });
+
+  const rows=getFiltered();
+  const tbody=document.getElementById('tbody');
+  if(!rows.length){
+    tbody.innerHTML=`<tr><td colspan="10" class="empty">No tasks match your filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=rows.map((t,ri)=>{
+    const ec=editingCell;
+    const isEdit=(f)=>ec&&ec.taskId===t.id&&ec.field===f;
+    const isSel=selectedIds.has(t.id);
+    const isFocus=focusCell&&focusCell.rowIdx===ri;
+    const isDone=t.status==='Done';
+
+    function cellWrap(field,content,extraCls=''){
+      const edCls=isEdit(field)?'editing':'editable';
+      const focusCls=(isFocus&&focusCell.colIdx===FIELDS.indexOf(field)&&!isEdit(field))?'focused':'';
+      const tabIdx=isEdit(field)?-1:0;
+      return `<td class="${edCls} ${focusCls} ${extraCls}" 
+        onclick="startEdit(event,${t.id},'${field}','${field==='task'||field==='notes'?'textarea':field==='status'?'select-status':field==='priority'?'select-priority':field==='due'?'date':'text'}')"
+        onfocus="focusCell={rowIdx:${ri},colIdx:${FIELDS.indexOf(field)}}"
+        tabindex="${tabIdx}">`;
+    }
+
+    // Owner
+    const ownerCell=cellWrap('owner')+(isEdit('owner')
+      ?`<input type="text" value="${esc(t.owner)}" onblur="saveEdit(${t.id},'owner',this.value)" onkeydown="handleCellKey(event,${t.id},'owner',${ri})">`
+      :`<span class="cell-text" style="font-weight:500">${t.owner||'<span style="color:var(--text3)">—</span>'}</span>`)+'</td>';
+
+    // Task
+    const taskCell=cellWrap('task')+(isEdit('task')
+      ?`<textarea onblur="saveEdit(${t.id},'task',this.value)" onkeydown="handleCellKey(event,${t.id},'task',${ri})">${esc(t.task)}</textarea>`
+      :`<span class="cell-text">${esc(t.task)}</span>`)+'</td>';
+
+    // Due
+    const dcls=dueCls(t.due,t.status);
+    const dueCell=cellWrap('due')+(isEdit('due')
+      ?`<input type="date" value="${t.due||''}" onblur="saveEdit(${t.id},'due',this.value)" onchange="saveEdit(${t.id},'due',this.value)">`
+      :`<span class="cell-text ${dcls}" style="font-size:12px">${fmtDue(t.due)}</span>`)+'</td>';
+
+    // Status
+    const statusCell=cellWrap('status')+(isEdit('status')
+      ?`<select onchange="saveEdit(${t.id},'status',this.value)" onblur="saveEdit(${t.id},'status',this.value)">${STATUSES.map(s=>`<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>`
+      :statusBadge(t.status))+'</td>';
+
+    // Priority
+    const priorityCell=cellWrap('priority')+(isEdit('priority')
+      ?`<select onchange="saveEdit(${t.id},'priority',this.value)" onblur="saveEdit(${t.id},'priority',this.value)">${PRIORITIES.map(p=>`<option${p===t.priority?' selected':''}>${p}</option>`).join('')}</select>`
+      :priorityBadge(t.priority))+'</td>';
+
+    // Notes
+    const notesCell=cellWrap('notes')+(isEdit('notes')
+      ?`<textarea onblur="saveEdit(${t.id},'notes',this.value)" onkeydown="handleCellKey(event,${t.id},'notes',${ri})">${esc(t.notes)}</textarea>`
+      :`<span class="cell-text" style="font-size:12px;color:var(--text2)">${esc(t.notes)||'—'}</span>`)+'</td>';
+
+    // Follow-ups
+    const fuOpen=openFollowup===t.id;
+    const fuCount=t.followups.length;
+    const fuPanel=fuOpen?`
+      <div class="fu-panel">
+        ${fuCount?t.followups.map(f=>`
+          <div class="fu-item">
+            <span class="fu-text">${esc(f.text)}</span>
+            <span class="fu-date">${f.date}</span>
+            <button class="del-btn" onclick="deleteFollowup(${t.id},${f.id})" title="Remove">×</button>
+          </div>`).join(''):'<div style="font-size:12px;color:var(--text3);padding:2px 0">No follow-ups yet</div>'}
+        <div class="add-fu">
+          <input id="fu-input-${t.id}" type="text" placeholder="Add note…" onkeydown="if(event.key==='Enter')addFollowup(${t.id})">
+          <button onclick="addFollowup(${t.id})">Add</button>
+        </div>
+      </div>`:'';
+
+    const rowCls=[isSel?'selected':'',isDone?'row-done':''].join(' ').trim();
+
+    return `<tr data-id="${t.id}" class="${rowCls}"
+      draggable="true"
+      ondragstart="onDragStart(event,${t.id})"
+      ondragover="onDragOver(event,${t.id})"
+      ondragend="onDragEnd()"
+      ondrop="onDrop(event,${t.id})">
+      <td class="td-drag" title="Drag to reorder"><i class="ti ti-grip-vertical"></i></td>
+      <td class="td-chk"><input type="checkbox" ${isSel?'checked':''} onchange="toggleSelect(${t.id},event)" onclick="event.stopPropagation()"></td>
+      <td style="color:var(--text3);font-size:12px;white-space:nowrap">
+        ${t.id}
+        <button class="del-btn" onclick="deleteRow(${t.id})" title="Delete task">×</button>
+      </td>
+      ${ownerCell}${taskCell}${dueCell}${statusCell}${priorityCell}${notesCell}
+      <td>
+        <button class="follow-btn" onclick="toggleFollowup(${t.id})">
+          <i class="ti ti-message-circle" style="font-size:13px"></i>
+          ${fuCount>0?fuCount+' note'+(fuCount>1?'s':''):fuOpen?'close':'+ add'}
+        </button>
+        ${fuPanel}
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Re-focus after render
+  setTimeout(()=>{
+    if(editingCell){
+      const el=document.querySelector('td.editing input,td.editing select,td.editing textarea');
+      if(el){el.focus();if(el.tagName!=='SELECT'&&el.select)el.select();}
+    }
+    if(openFollowup!==null){
+      const inp=document.getElementById('fu-input-'+openFollowup);
+      if(inp&&document.activeElement!==inp)inp.focus();
+    }
+  },30);
+}
+
+function handleCellKey(e,id,field,ri){
+  if(e.key==='Escape'){e.preventDefault();cancelEdit();return;}
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const ci=FIELDS.indexOf(field);
+    commitEdit();
+    const nci=e.shiftKey?ci-1:ci+1;
+    const rows=getFiltered();
+    if(nci<0&&ri>0)setTimeout(()=>moveFocus(ri-1,FIELDS.length-1),30);
+    else if(nci>=FIELDS.length&&ri<rows.length-1)setTimeout(()=>moveFocus(ri+1,0),30);
+    else setTimeout(()=>moveFocus(ri,Math.max(0,Math.min(FIELDS.length-1,nci))),30);
+  }
+  if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){
+    e.preventDefault();
+    commitEdit();
+    setTimeout(()=>moveFocus(ri+1,FIELDS.indexOf(field)),30);
+  }
+}
+
+/* ─── Init ──────────────────────────────────────────────────────── */
+populateOwnerFilter();
+render();
+</script>
+</body>
+</html>
