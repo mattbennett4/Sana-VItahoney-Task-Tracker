@@ -91,7 +91,8 @@ tr:hover td{background:rgba(0,0,0,.02)}
 .form-row textarea{min-height:80px;resize:vertical}
 .form-row input:focus,.form-row textarea:focus,.form-row select:focus{outline:none;border-color:var(--accent)}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
-  </style>
+  .col-department{width:130px;min-width:100px}
+</style>
 </head>
 <body>
 <header>
@@ -166,7 +167,7 @@ tr:hover td{background:rgba(0,0,0,.02)}
           <th class="col-owner sortable" data-field="owner">Owner <span class="sort-icon">&#9650;&#9660;</span></th>
           <th class="col-task sortable" data-field="task">Task <span class="sort-icon">&#9650;&#9660;</span></th>
           <th class="col-priority sortable" data-field="priority">Priority <span class="sort-icon">&#9650;&#9660;</span></th>
-          <th class="col-notes">Notes</th>
+          <th class="col-department">Department</th><th class="col-notes">Notes</th>
           <th class="col-actions"></th>
         </tr>
       </thead>
@@ -182,6 +183,7 @@ tr:hover td{background:rgba(0,0,0,.02)}
     <div class="form-row"><label>Due Date</label><input type="date" id="mDue"></div>
     <div class="form-row"><label>Status</label><select id="mStatus"><option>To Do</option><option>In Progress</option><option>Done</option><option>Blocked</option></select></div>
     <div class="form-row"><label>Priority</label><select id="mPriority"><option>High</option><option>Medium</option><option>Low</option></select></div>
+    <div class="form-row"><label>Department</label><select id="mDepartment"><option value="">— Select —</option><option>Production</option><option>Operations</option><option>Sales</option><option>Marketing</option><option>Finance</option></select></div>
     <div class="form-row"><label>Notes</label><textarea id="mNotes" placeholder="Additional notes..."></textarea></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Cancel</button>
@@ -313,7 +315,7 @@ function render(){
       "<td class=\"col-priority\"><div class=\"cell-rel\"><span class=\"badge "+pc+"\">"+t.priority+"</span>"+
       "<button class=\"dd-arrow\" onclick=\"toggleDd('pd"+t.id+"')\" title=\"Change priority\">&#9660;</button>"+
       "<div class=\"inline-sel\" id=\"pd"+t.id+"\">"+priorities.map(p=>"<div class=\"inline-sel-item\" onclick=\"setPriority("+t.id+",'"+p+"')\">"+p+"</div>").join("")+"</div></div></td>"+
-      "<td class=\"col-notes\"><div class=\"notes-text\" onclick=\"openEditModal("+t.id+")\">"+
+      "<td class=\"col-department\"><div class=\"cell-rel\"><span>"+(t.department||"—")+"</span>"+"<button class=\"dd-arrow\" onclick=\"toggleDd('dept"+t.id+"')\" title=\"Change department\">▼</button>"+"<div class=\"inline-sel\" id=\"dept"+t.id+"\">"+["Production","Operations","Sales","Marketing","Finance"].map(d=>"<div class=\"inline-sel-item\" onclick=\"setDepartment("+t.id+",'"+d+"')\">" +d+"</div>").join("")+"</div></div></td>"+"<td class=\"col-notes\"><div class=\"notes-text\" onclick=\"openEditModal("+t.id+")\">"+
       (t.notes?escHtml(t.notes):"<span style=\"color:var(--text3)\">Click to add notes...</span>")+"</div></td>"+
       "<td class=\"col-actions\"><div class=\"row-actions\">"+
       "<button onclick=\"openEditModal("+t.id+")\" title=\"Edit\">&#9998;</button>"+
@@ -348,6 +350,7 @@ function openAddModal(){
   editingTask=null;
   document.getElementById("modalTitle").textContent="New Task";
   ["mOwner","mTask","mNotes"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("mDepartment").value="";
   document.getElementById("mDue").value="";
   document.getElementById("mStatus").value="To Do";
   document.getElementById("mPriority").value="High";
@@ -363,6 +366,7 @@ function openEditModal(id){
   document.getElementById("mStatus").value=t.status||"To Do";
   document.getElementById("mPriority").value=t.priority||"High";
   document.getElementById("mNotes").value=t.notes||"";
+  document.getElementById("mDepartment").value=t.department||"";
   document.getElementById("taskModal").classList.add("open");
 }
 function closeModal(){document.getElementById("taskModal").classList.remove("open");}
@@ -372,15 +376,16 @@ function saveModal(){
   const due=document.getElementById("mDue").value;
   const status=document.getElementById("mStatus").value;
   const priority=document.getElementById("mPriority").value;
+  const department=document.getElementById("mDepartment").value;
   const notes=document.getElementById("mNotes").value.trim();
   if(!task){alert("Task description is required.");return;}
   pushUndo();
   if(editingTask){
     editingTask.owner=owner;editingTask.task=task;editingTask.due=due;
-    editingTask.status=status;editingTask.priority=priority;editingTask.notes=notes;
+    editingTask.status=status;editingTask.priority=priority;editingTask.department=department;editingTask.notes=notes;
   } else {
     const maxId=tasks.reduce((m,t)=>Math.max(m,t.id),0);
-    tasks.push({id:maxId+1,owner,task,due,status,priority,notes,followups:[]});
+    tasks.push({id:maxId+1,owner,task,due,status,priority,department,notes,followups:[]});
   }
   saveTasks();render();closeModal();
 }
@@ -390,11 +395,18 @@ document.getElementById("taskModal").addEventListener("click",e=>{
 
 function exportCSV(){
   const rows=sortTasks(getFiltered());
-  const hdr=["ID","Owner","Task","Due Date","Status","Priority","Notes"];
-  const csv=[hdr,...rows.map(t=>[t.id,t.owner,t.task,t.due,t.status,t.priority,t.notes].map(v=>'"'+((v||"").replace(/"/g,'""'))+'"'))].map(r=>r.join(",")).join("\n");
+  const hdr=["ID","Owner","Task","Due Date","Status","Priority","Department","Notes"];
+  const csv=[hdr,...rows.map(t=>[t.id,t.owner,t.task,t.due,t.status,t.priority,t.department||"",t.notes].map(v=>'"'+((v||"").replace(/"/g,'""'))+'"'))].map(r=>r.join(",")).join("\n");
   const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="sana_vita_tasks.csv";a.click();
 }
 
-loadTasks();render();updateUndoButtons();
+function setDepartment(id,val){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  pushUndo();t.department=val;saveTasks();render();
+}
+
+loadTasks();
+tasks.forEach(t=>{if(!t.hasOwnProperty("department"))t.department="";});saveTasks();
+render();updateUndoButtons();
 </script>
 </html>
